@@ -222,9 +222,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         // Enter landscape unless we're on a square screen
         setPreferredOrientationForCurrentDisplay();
 
-        if (prefConfig.stretchVideo || shouldIgnoreInsetsForResolution(prefConfig.width, prefConfig.height)) {
-            // Allow the activity to layout under notches if the fill-screen option
-            // was turned on by the user or it's a full-screen native resolution
+        if (prefConfig.videoScaleMode != PreferenceConfiguration.VideoScaleMode.FIT ||
+                shouldIgnoreInsetsForResolution(prefConfig.width, prefConfig.height)) {
+            // Allow the activity to layout under notches if a screen-filling scale mode
+            // was selected by the user or it's a full-screen native resolution
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 getWindow().getAttributes().layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
@@ -630,12 +631,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @TargetApi(Build.VERSION_CODES.O)
     private PictureInPictureParams getPictureInPictureParams(boolean autoEnter) {
+        Rect sourceRect = new Rect(
+                streamView.getLeft(), streamView.getTop(),
+                streamView.getRight(), streamView.getBottom());
+
+        // The StreamView extends past the edges of its parent when cropping the video
+        // to fill the screen, so limit the source rect to the part that's visible.
+        View streamViewParent = (View)streamView.getParent();
+        sourceRect.intersect(0, 0, streamViewParent.getWidth(), streamViewParent.getHeight());
+
         PictureInPictureParams.Builder builder =
                 new PictureInPictureParams.Builder()
                         .setAspectRatio(new Rational(prefConfig.width, prefConfig.height))
-                        .setSourceRectHint(new Rect(
-                                streamView.getLeft(), streamView.getTop(),
-                                streamView.getRight(), streamView.getBottom()));
+                        .setSourceRectHint(sourceRect);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setAutoEnterEnabled(autoEnter);
@@ -950,13 +958,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
         }
 
-        if (prefConfig.stretchVideo || aspectRatioMatch) {
+        if (prefConfig.videoScaleMode == PreferenceConfiguration.VideoScaleMode.STRETCH || aspectRatioMatch) {
             // Set the surface to the size of the video
             streamView.getHolder().setFixedSize(prefConfig.width, prefConfig.height);
         }
         else {
             // Set the surface to scale based on the aspect ratio of the stream
             streamView.setDesiredAspectRatio((double)prefConfig.width / (double)prefConfig.height);
+            streamView.setCropToFill(prefConfig.videoScaleMode == PreferenceConfiguration.VideoScaleMode.CROP);
         }
 
         // Set the desired refresh rate that will get passed into setFrameRate() later

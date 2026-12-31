@@ -127,6 +127,17 @@
         <item>smoothness</item>
     </string-array>
 
+    <string-array name="video_scale_mode_names">
+        <item>@string/scalemode_fit</item>
+        <item>@string/scalemode_crop</item>
+        <item>@string/title_checkbox_stretch_video</item>
+    </string-array>
+    <string-array name="video_scale_mode_values" translatable="false">
+        <item>fit</item>
+        <item>crop</item>
+        <item>stretch</item>
+    </string-array>
+
     <string-array name="analog_scrolling_names">
         <item>@string/analogscroll_none</item>
         <item>@string/analogscroll_right</item>

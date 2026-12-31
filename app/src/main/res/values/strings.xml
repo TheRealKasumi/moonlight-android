@@ -298,6 +298,11 @@
     <string name="pacing_balanced_alt">Balanced with FPS limit</string>
     <string name="pacing_smoothness">Prefer smoothest video (may significantly increase latency)</string>
 
+    <string name="title_video_scale_mode">Video scaling</string>
+    <string name="summary_video_scale_mode">Choose how the video is displayed when its aspect ratio doesn\'t match your screen</string>
+    <string name="scalemode_fit">Show entire video (may add black bars)</string>
+    <string name="scalemode_crop">Fill screen without stretching (crops edges)</string>
+
     <string name="title_analog_scrolling">Use an analog stick to scroll</string>
     <string name="summary_analog_scrolling">Select an analog stick to scroll when in mouse emulation mode</string>
     <string name="analogscroll_none">None (both sticks move the mouse)</string>

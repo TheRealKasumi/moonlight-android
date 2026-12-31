@@ -17,6 +17,12 @@ public class PreferenceConfiguration {
         FORCE_H264,
     };
 
+    public enum VideoScaleMode {
+        FIT,     // Show the entire video, with black bars if needed
+        CROP,    // Fill the screen without distortion, cutting off the overflow
+        STRETCH, // Fill the screen by distorting the video
+    }
+
     public enum AnalogStickForScrolling {
         NONE,
         RIGHT,
@@ -30,7 +36,8 @@ public class PreferenceConfiguration {
     static final String FPS_PREF_STRING = "list_fps";
     static final String BITRATE_PREF_STRING = "seekbar_bitrate_kbps";
     private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
-    private static final String STRETCH_PREF_STRING = "checkbox_stretch_video";
+    private static final String LEGACY_STRETCH_PREF_STRING = "checkbox_stretch_video";
+    private static final String VIDEO_SCALE_MODE_PREF_STRING = "video_scale_mode";
     private static final String SOPS_PREF_STRING = "checkbox_enable_sops";
     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
     private static final String HOST_AUDIO_PREF_STRING = "checkbox_host_audio";
@@ -71,7 +78,7 @@ public class PreferenceConfiguration {
 
     static final String DEFAULT_RESOLUTION = "1280x720";
     static final String DEFAULT_FPS = "60";
-    private static final boolean DEFAULT_STRETCH = false;
+    private static final String DEFAULT_VIDEO_SCALE_MODE = "fit";
     private static final boolean DEFAULT_SOPS = true;
     private static final boolean DEFAULT_DISABLE_TOASTS = false;
     private static final boolean DEFAULT_HOST_AUDIO = false;
@@ -127,7 +134,8 @@ public class PreferenceConfiguration {
     public FormatOption videoFormat;
     public int deadzonePercentage;
     public int oscOpacity;
-    public boolean stretchVideo, enableSops, playHostAudio, disableWarnings;
+    public VideoScaleMode videoScaleMode;
+    public boolean enableSops, playHostAudio, disableWarnings;
     public String language;
     public boolean smallIconMode, multiController, usbDriver, flipFaceButtons;
     public boolean onscreenController;
@@ -399,6 +407,30 @@ public class PreferenceConfiguration {
         }
     }
 
+    private static VideoScaleMode getVideoScaleModeValue(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+
+        // Migrate legacy stretch video option to the new location
+        if (prefs.contains(LEGACY_STRETCH_PREF_STRING)) {
+            boolean legacyStretchVideo = prefs.getBoolean(LEGACY_STRETCH_PREF_STRING, false);
+            prefs.edit()
+                    .remove(LEGACY_STRETCH_PREF_STRING)
+                    .putString(VIDEO_SCALE_MODE_PREF_STRING, legacyStretchVideo ? "stretch" : "fit")
+                    .apply();
+        }
+
+        String str = prefs.getString(VIDEO_SCALE_MODE_PREF_STRING, DEFAULT_VIDEO_SCALE_MODE);
+        if (str.equals("crop")) {
+            return VideoScaleMode.CROP;
+        }
+        else if (str.equals("stretch")) {
+            return VideoScaleMode.STRETCH;
+        }
+        else {
+            return VideoScaleMode.FIT;
+        }
+    }
+
     private static AnalogStickForScrolling getAnalogStickForScrollingValue(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
 
@@ -561,6 +593,7 @@ public class PreferenceConfiguration {
 
         config.videoFormat = getVideoFormatValue(context);
         config.framePacing = getFramePacingValue(context);
+        config.videoScaleMode = getVideoScaleModeValue(context);
 
         config.analogStickForScrolling = getAnalogStickForScrollingValue(context);
 
@@ -573,7 +606,6 @@ public class PreferenceConfiguration {
         // Checkbox preferences
         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
         config.enableSops = prefs.getBoolean(SOPS_PREF_STRING, DEFAULT_SOPS);
-        config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.smallIconMode = prefs.getBoolean(SMALL_ICONS_PREF_STRING, getDefaultSmallMode(context));
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);

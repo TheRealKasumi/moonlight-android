@@ -8,10 +8,17 @@ import android.view.SurfaceView;
 
 public class StreamView extends SurfaceView {
     private double desiredAspectRatio;
+    private boolean cropToFill;
     private InputCallbacks inputCallbacks;
 
     public void setDesiredAspectRatio(double aspectRatio) {
         this.desiredAspectRatio = aspectRatio;
+    }
+
+    // When enabled, the view covers all available space at the desired aspect ratio instead of
+    // fitting inside it. The view will be larger than its parent, which crops the overflow.
+    public void setCropToFill(boolean cropToFill) {
+        this.cropToFill = cropToFill;
     }
 
     public void setInputCallbacks(InputCallbacks callbacks) {
@@ -47,7 +54,16 @@ public class StreamView extends SurfaceView {
         int heightSize = MeasureSpec.getSize(heightMeasureSpec);
 
         int measuredHeight, measuredWidth;
-        if (widthSize > heightSize * desiredAspectRatio) {
+        if (cropToFill) {
+            // Round to nearest to ensure we never end up a pixel short of the available space
+            if (widthSize > heightSize * desiredAspectRatio) {
+                measuredWidth = widthSize;
+                measuredHeight = (int)Math.round(measuredWidth / desiredAspectRatio);
+            } else {
+                measuredHeight = heightSize;
+                measuredWidth = (int)Math.round(measuredHeight * desiredAspectRatio);
+            }
+        } else if (widthSize > heightSize * desiredAspectRatio) {
             measuredHeight = heightSize;
             measuredWidth = (int)(measuredHeight * desiredAspectRatio);
         } else {
